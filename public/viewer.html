@@ -1,0 +1,377 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Visualizador de Planilhas</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      padding: 20px;
+      background: #f5f5f5;
+      margin: 0;
+    }
+    .container { max-width: 1400px; margin: 0 auto; }
+    .header {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+    .header h1 { margin: 0 0 10px 0; color: #333; }
+    .upload-area {
+      border: 2px dashed #ddd;
+      border-radius: 6px;
+      padding: 30px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      background: #fafafa;
+    }
+    .upload-area:hover { border-color: #0066cc; background: #f0f7ff; }
+    .upload-area.dragover { border-color: #0066cc; background: #e0f0ff; }
+    #file { display: none; }
+    .upload-btn {
+      display: inline-block;
+      padding: 10px 20px;
+      background: #0066cc;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      margin-top: 10px;
+    }
+    .upload-btn:hover { background: #0052a3; }
+    .upload-btn:disabled { background: #ccc; cursor: not-allowed; }
+    #loading {
+      display: none;
+      text-align: center;
+      padding: 20px;
+      background: white;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+    .spinner {
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid #0066cc;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 10px;
+    }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .content {
+      display: none;
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+    .content.show { display: block; }
+    .sheet-tabs {
+      display: flex;
+      border-bottom: 1px solid #ddd;
+      background: #f9f9f9;
+      flex-wrap: wrap;
+    }
+    .sheet-tab {
+      padding: 12px 16px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      color: #666;
+      font-size: 14px;
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s;
+    }
+    .sheet-tab:hover { background: #f0f0f0; }
+    .sheet-tab.active {
+      color: #0066cc;
+      border-bottom-color: #0066cc;
+      background: white;
+    }
+    .sheet-content {
+      display: none;
+      padding: 20px;
+    }
+    .sheet-content.active { display: block; }
+    .table-wrapper {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th {
+      background: #f5f5f5;
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: left;
+      font-weight: 600;
+      color: #333;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    td {
+      border: 1px solid #eee;
+      padding: 10px;
+      color: #666;
+    }
+    tr:hover { background: #f9f9f9; }
+    .null-value { color: #999; font-style: italic; }
+    .images-section {
+      margin-top: 30px;
+      padding-top: 20px;
+      border-top: 1px solid #eee;
+    }
+    .images-section h3 {
+      margin: 0 0 15px 0;
+      color: #333;
+      font-size: 16px;
+    }
+    .images-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 15px;
+    }
+    .image-card {
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 10px;
+      background: #fafafa;
+      text-align: center;
+    }
+    .image-card img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 4px;
+      margin-bottom: 10px;
+      max-height: 200px;
+    }
+    .image-meta {
+      font-size: 12px;
+      color: #999;
+      word-break: break-word;
+    }
+    .error {
+      background: #fee;
+      color: #c33;
+      padding: 15px;
+      border-radius: 6px;
+      border-left: 4px solid #c33;
+      margin-bottom: 20px;
+    }
+    .success {
+      background: #efe;
+      color: #3c3;
+      padding: 15px;
+      border-radius: 6px;
+      border-left: 4px solid #3c3;
+      margin-bottom: 20px;
+    }
+    .info {
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 10px 15px;
+      font-size: 13px;
+      color: #666;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📊 Visualizador de Planilhas</h1>
+      <div class="upload-area" id="uploadArea">
+        <div>
+          <p style="margin: 0 0 10px 0; color: #666;">Arraste um arquivo XLSX/XLS aqui ou clique para selecionar</p>
+          <input type="file" id="file" accept=".xlsx,.xls" />
+          <button class="upload-btn" id="selectBtn">Selecionar Arquivo</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="loading">
+      <div class="spinner"></div>
+      <p>Processando arquivo...</p>
+    </div>
+
+    <div id="messages"></div>
+
+    <div id="content" class="content">
+      <div class="sheet-tabs" id="sheetTabs"></div>
+      <div id="sheetsContainer"></div>
+      <div id="imagesSection" class="images-section" style="display:none;">
+        <h3>📷 Imagens Extraídas</h3>
+        <div class="images-grid" id="imagesGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('file');
+    const selectBtn = document.getElementById('selectBtn');
+    const uploadArea = document.getElementById('uploadArea');
+    const loading = document.getElementById('loading');
+    const content = document.getElementById('content');
+    const messages = document.getElementById('messages');
+    const sheetTabs = document.getElementById('sheetTabs');
+    const sheetsContainer = document.getElementById('sheetsContainer');
+    const imagesSection = document.getElementById('imagesSection');
+    const imagesGrid = document.getElementById('imagesGrid');
+
+    selectBtn.addEventListener('click', () => fileInput.click());
+    
+    uploadArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadArea.classList.add('dragover');
+    });
+    
+    uploadArea.addEventListener('dragleave', () => {
+      uploadArea.classList.remove('dragover');
+    });
+    
+    uploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadArea.classList.remove('dragover');
+      if (e.dataTransfer.files.length) {
+        fileInput.files = e.dataTransfer.files;
+        handleFile();
+      }
+    });
+
+    fileInput.addEventListener('change', handleFile);
+
+    async function handleFile() {
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      loading.style.display = 'block';
+      content.classList.remove('show');
+      messages.innerHTML = '';
+
+      const fd = new FormData();
+      fd.append('file', file);
+
+      try {
+        const resp = await fetch('/api/upload-xlsx?inline=true', {
+          method: 'POST',
+          body: fd
+        });
+
+        if (!resp.ok) {
+          throw new Error(`Erro ${resp.status}: ${resp.statusText}`);
+        }
+
+        const result = await resp.json();
+        if (result.error) throw new Error(result.error);
+
+        renderContent(result);
+        messages.innerHTML = `<div class="success">✓ Arquivo processado com sucesso!</div>`;
+      } catch (err) {
+        messages.innerHTML = `<div class="error">✗ Erro: ${err.message}</div>`;
+        console.error(err);
+      } finally {
+        loading.style.display = 'none';
+      }
+    }
+
+    function renderContent(result) {
+      const { sheets, images } = result;
+      if (!sheets || Object.keys(sheets).length === 0) {
+        messages.innerHTML += '<div class="error">Nenhuma planilha encontrada</div>';
+        return;
+      }
+
+      sheetTabs.innerHTML = '';
+      sheetsContainer.innerHTML = '';
+      imagesGrid.innerHTML = '';
+
+      const sheetNames = Object.keys(sheets);
+
+      sheetNames.forEach((sheetName, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'sheet-tab' + (idx === 0 ? ' active' : '');
+        btn.textContent = sheetName;
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.sheet-tab').forEach(t => t.classList.remove('active'));
+          document.querySelectorAll('.sheet-content').forEach(c => c.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById(`sheet-${idx}`).classList.add('active');
+        });
+        sheetTabs.appendChild(btn);
+
+        const sheetDiv = document.createElement('div');
+        sheetDiv.id = `sheet-${idx}`;
+        sheetDiv.className = 'sheet-content' + (idx === 0 ? ' active' : '');
+
+        const data = sheets[sheetName];
+        if (!data || data.length === 0) {
+          sheetDiv.innerHTML = '<div class="info">Planilha vazia</div>';
+          sheetsContainer.appendChild(sheetDiv);
+          return;
+        }
+
+        const cols = Object.keys(data[0]);
+        let html = '<div class="table-wrapper"><table><thead><tr>';
+        cols.forEach(col => {
+          html += `<th>${escapeHtml(col)}</th>`;
+        });
+        html += '</tr></thead><tbody>';
+
+        data.forEach(row => {
+          html += '<tr>';
+          cols.forEach(col => {
+            const val = row[col];
+            const displayVal = val === null || val === undefined ? '<span class="null-value">-</span>' : escapeHtml(String(val));
+            html += `<td>${displayVal}</td>`;
+          });
+          html += '</tr>';
+        });
+        html += '</tbody></table></div>';
+        html += `<div class="info">${data.length} linha(s) encontrada(s)</div>`;
+
+        sheetDiv.innerHTML = html;
+        sheetsContainer.appendChild(sheetDiv);
+      });
+
+      if (images && images.length > 0) {
+        imagesSection.style.display = 'block';
+        images.forEach(img => {
+          const card = document.createElement('div');
+          card.className = 'image-card';
+          let html = '';
+          if (img.dataUrl) {
+            html += `<img src="${img.dataUrl}" alt="${escapeHtml(img.filename)}" />`;
+          } else if (img.url) {
+            html += `<img src="${img.url}" alt="${escapeHtml(img.filename)}" />`;
+          }
+          html += `<div class="image-meta">
+            <strong>${escapeHtml(img.filename)}</strong><br/>
+            ${img.sheet ? `Sheet: ${escapeHtml(img.sheet)}<br/>` : ''}
+            ${img.cell ? `Célula: ${escapeHtml(img.cell)}` : 'Célula: -'}
+          </div>`;
+          card.innerHTML = html;
+          imagesGrid.appendChild(card);
+        });
+      }
+
+      content.classList.add('show');
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+  </script>
+</body>
+</html>

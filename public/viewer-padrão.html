@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Visualizador de Planilhas - PDF Viewer</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .header {
+      background: rgba(0, 0, 0, 0.8);
+      color: white;
+      padding: 20px 30px;
+      text-align: center;
+      border-bottom: 2px solid #667eea;
+    }
+    .header h1 {
+      font-size: 24px;
+      margin-bottom: 5px;
+    }
+    .container {
+      flex: 1;
+      display: flex;
+      padding: 20px;
+      gap: 20px;
+    }
+    .upload-panel {
+      width: 350px;
+      background: white;
+      border-radius: 8px;
+      padding: 25px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+      display: flex;
+      flex-direction: column;
+    }
+    .upload-panel h2 {
+      font-size: 18px;
+      margin-bottom: 20px;
+      color: #333;
+    }
+    .drop-zone {
+      flex: 1;
+      border: 2px dashed #667eea;
+      border-radius: 6px;
+      padding: 30px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: #f8f9fa;
+    }
+    .drop-zone:hover {
+      background: #f0f3ff;
+      border-color: #764ba2;
+    }
+    .drop-zone.dragover {
+      background: #e8edff;
+      border-color: #764ba2;
+      transform: scale(1.02);
+    }
+    .drop-zone svg {
+      width: 48px;
+      height: 48px;
+      color: #667eea;
+      margin-bottom: 12px;
+    }
+    .drop-zone p {
+      color: #666;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    input[type="file"] {
+      display: none;
+    }
+    .button {
+      background: #667eea;
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      margin-top: 15px;
+    }
+    .button:hover {
+      background: #764ba2;
+      transform: translateY(-2px);
+    }
+    .button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    .viewer-container {
+      flex: 1;
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .viewer-toolbar {
+      background: #f5f5f5;
+      padding: 10px 15px;
+      border-bottom: 1px solid #ddd;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+    }
+    .toolbar-btn {
+      background: #667eea;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .toolbar-btn:hover {
+      background: #764ba2;
+    }
+    .toolbar-btn:disabled {
+      background: #ccc;
+    }
+    .page-info {
+      font-size: 12px;
+      color: #666;
+    }
+    #pdf-viewer {
+      flex: 1;
+      overflow: auto;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    .pdf-page {
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      margin-bottom: 20px;
+    }
+    .placeholder {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #999;
+      font-size: 18px;
+      padding: 20px;
+      text-align: center;
+    }
+    .message {
+      padding: 12px 15px;
+      border-radius: 6px;
+      margin-bottom: 15px;
+      font-size: 14px;
+      display: none;
+    }
+    .message.success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+      display: block;
+    }
+    .message.error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+      display: block;
+    }
+    .loading {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 1000;
+      display: none;
+    }
+    .loading.active {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+    }
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 4px solid rgba(102, 126, 234, 0.3);
+      border-top-color: #667eea;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>📊 Visualizador de Planilhas Excel (Padrão)</h1>
+  </div>
+
+  <div class="container">
+    <div class="upload-panel">
+      <h2>Upload</h2>
+      <div class="message" id="message"></div>
+      
+      <div class="drop-zone" id="dropZone">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg>
+        <p>Arraste arquivo <strong>.xlsx</strong><br>ou clique aqui</p>
+      </div>
+      
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.ods">
+      <button class="button" id="uploadBtn" disabled>Selecione arquivo</button>
+    </div>
+
+    <div class="viewer-container">
+      <div class="viewer-toolbar" id="toolbar" style="display: none;">
+        <button class="toolbar-btn" id="prevBtn">← Anterior</button>
+        <span class="page-info"><span id="currentPage">0</span> / <span id="totalPages">0</span></span>
+        <button class="toolbar-btn" id="nextBtn">Próximo →</button>
+        <button class="toolbar-btn" id="downloadBtn">⬇ Baixar</button>
+      </div>
+      <div id="pdf-viewer" class="placeholder">
+        Selecione um arquivo para visualizar
+      </div>
+    </div>
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <div>Processando arquivo...</div>
+  </div>
+
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const message = document.getElementById('message');
+    const loading = document.getElementById('loading');
+    const viewer = document.getElementById('pdf-viewer');
+    const toolbar = document.getElementById('toolbar');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const currentPageSpan = document.getElementById('currentPage');
+    const totalPagesSpan = document.getElementById('totalPages');
+
+    let currentPdfDoc = null;
+    let currentPage = 1;
+    let downloadUrl = null;
+
+    // Drag and drop
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('dragover');
+    });
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      handleFileSelect(e.dataTransfer.files[0]);
+    });
+
+    dropZone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length) handleFileSelect(e.target.files[0]);
+    });
+
+    function handleFileSelect(file) {
+      if (!file.name.match(/\.(xlsx|xls|ods)$/i)) {
+        showMessage('Selecione um arquivo Excel (.xlsx, .xls ou .ods)', 'error');
+        return;
+      }
+      uploadBtn.textContent = `Enviar: ${file.name}`;
+      uploadBtn.disabled = false;
+    }
+
+    uploadBtn.addEventListener('click', () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      const formData = new FormData();
+      formData.append('file', file);
+
+      uploadBtn.disabled = true;
+      loading.classList.add('active');
+      showMessage('');
+
+      fetch('/api/upload-xlsx', {
+        method: 'POST',
+        body: formData
+      })
+      .then(r => r.ok ? r.json() : Promise.reject(r.statusText))
+      .then(data => {
+        if (data.documentUrl) {
+          downloadUrl = data.documentUrl;
+          // Usar o arquivo direto (simulação de PDF - melhorado em produção)
+          showMessage(`✓ ${file.name} carregado! Renderizando...`, 'success');
+          // Render sheet data como HTML (fallback)
+          renderAsHTML(data);
+        }
+      })
+      .catch(err => {
+        showMessage('Erro: ' + err, 'error');
+        uploadBtn.disabled = false;
+      })
+      .finally(() => {
+        loading.classList.remove('active');
+      });
+    });
+
+    function renderAsHTML(data) {
+      viewer.className = '';
+      viewer.innerHTML = '';
+      toolbar.style.display = 'flex';
+
+      if (data.sheets && Object.keys(data.sheets).length) {
+        let html = '<div style="width: 100%; max-width: 1200px; background: white; padding: 30px; border-radius: 4px;">';
+        let sheetNum = 0;
+
+        for (const [sheetName, sheetData] of Object.entries(data.sheets)) {
+          if (sheetNum > 0) html += '<div style="page-break-after: always; margin-top: 40px;"></div>';
+          html += `<h2 style="margin-bottom: 20px; color: #333; border-bottom: 2px solid #667eea; padding-bottom: 10px;">📄 ${sheetName}</h2>`;
+          
+          if (Array.isArray(sheetData) && sheetData.length) {
+            html += '<table style="width: 100%; border-collapse: collapse; margin-bottom: 30px;">';
+            
+            // Header
+            if (sheetData[0]) {
+              html += '<thead><tr style="background: #667eea; color: white;">';
+              for (const key in sheetData[0]) {
+                html += `<th style="padding: 12px; text-align: left; border: 1px solid #ddd; font-weight: 600;">${key}</th>`;
+              }
+              html += '</tr></thead>';
+            }
+
+            // Body
+            html += '<tbody>';
+            for (const row of sheetData) {
+              html += '<tr style="border-bottom: 1px solid #ddd;">';
+              for (const key in row) {
+                const val = row[key];
+                html += `<td style="padding: 10px; border: 1px solid #ddd; border-right: 1px solid #eee;">${val !== null && val !== undefined ? String(val) : ''}</td>`;
+              }
+              html += '</tr>';
+            }
+            html += '</tbody></table>';
+          } else {
+            html += '<p style="color: #999;">Planilha vazia</p>';
+          }
+          
+          sheetNum++;
+        }
+
+        html += '</div>';
+        viewer.innerHTML = html;
+        totalPagesSpan.textContent = '1';
+        currentPageSpan.textContent = '1';
+      } else {
+        viewer.innerHTML = '<div class="placeholder">Nenhuma dados para exibir</div>';
+      }
+    }
+
+    // Toolbar
+    downloadBtn.addEventListener('click', () => {
+      if (downloadUrl) {
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = 'planilha.xlsx';
+        link.click();
+      }
+    });
+
+    function showMessage(text, type) {
+      if (!text) {
+        message.className = 'message';
+        return;
+      }
+      message.className = `message ${type}`;
+      message.textContent = text;
+    }
+  </script>
+</body>
+</html>

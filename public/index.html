@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Visualizador de Planilhas Excel</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    html, body {
+      height: 100%;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      padding: 50px;
+      max-width: 700px;
+      width: 100%;
+      text-align: center;
+    }
+    .container h1 {
+      font-size: 32px;
+      color: #333;
+      margin-bottom: 15px;
+    }
+    .container p {
+      color: #666;
+      font-size: 16px;
+      margin-bottom: 40px;
+      line-height: 1.6;
+    }
+    .options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .option {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 8px;
+      padding: 30px 20px;
+      color: white;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-decoration: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 15px;
+      border: 2px solid transparent;
+    }
+    .option:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+      border-color: white;
+    }
+    .option svg {
+      width: 48px;
+      height: 48px;
+    }
+    .option h2 {
+      font-size: 18px;
+      margin: 0;
+    }
+    .option p {
+      font-size: 13px;
+      opacity: 0.9;
+      margin: 0;
+      color: inherit;
+    }
+    .footer {
+      margin-top: 40px;
+      padding-top: 30px;
+      border-top: 1px solid #eee;
+      color: #999;
+      font-size: 12px;
+    }
+    .badge {
+      display: inline-block;
+      background: #e8edff;
+      color: #667eea;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-top: 10px;
+    }
+    @media (max-width: 600px) {
+      .options {
+        grid-template-columns: 1fr;
+      }
+      .container {
+        padding: 30px;
+      }
+      .container h1 {
+        font-size: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📊 Visualizador de Planilhas</h1>
+    <p>Escolha o modo de visualização que melhor se adequa às suas necessidades</p>
+    
+    <div class="options">
+      <a href="/viewer-padrão.html" class="option">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+        <h2>Padrão Excel</h2>
+        <p>Tabelas formatadas com dados estruturados</p>
+        <span class="badge">✓ Recomendado</span>
+      </a>
+      
+      <a href="/viewer-onlyoffice.html" class="option">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+        </svg>
+        <h2>OnlyOffice</h2>
+        <p>Renderização fiel ao Excel com OnlyOffice</p>
+        <span class="badge">Premium</span>
+      </a>
+    </div>
+    
+    <div class="footer">
+      <p>💡 Use o modo Padrão Excel para melhor compatibilidade. Use OnlyOffice para máxima fidelidade de formatação.</p>
+    </div>
+  </div>
+</body>
+</html>
