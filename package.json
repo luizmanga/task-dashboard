@@ -1,0 +1,32 @@
+{
+  "name": "task-dashboard-xlsx-server",
+  "version": "1.0.0",
+  "description": "Servidor simples para upload .xlsx, extrair imagens e retornar JSON (TypeScript + queue + S3-ready)",
+  "main": "dist/server/upload.js",
+  "scripts": {
+    "dev": "ts-node-dev --respawn --transpile-only server/upload.ts",
+    "dev:worker": "ts-node-dev --respawn --transpile-only server/worker.ts",
+    "build": "tsc -p .",
+    "start": "node dist/server/upload.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.500.0",
+    "bullmq": "^1.76.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "exceljs": "^4.4.0",
+    "express": "^4.18.2",
+    "fast-xml-parser": "^4.2.5",
+    "ioredis": "^5.3.2",
+    "jszip": "^3.10.0",
+    "multer": "^1.4.5-lts.1",
+    "uuid": "^9.0.0",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.5.1",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "^5.5.6"
+  }
+}

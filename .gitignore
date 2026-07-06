@@ -1,0 +1,8 @@
+# Ignore uploaded extracted files
+/public/uploads/
+
+# Node modules
+node_modules/
+
+# Logs
+npm-debug.log*
